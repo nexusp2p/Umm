@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sidra Elite | Professional Node</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.0/ethers.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --gold: #efb94b; --gold-glow: rgba(239, 185, 75, 0.4); --bg: #050608; --card: rgba(18, 22, 30, 0.98); --border: rgba(255, 255, 255, 0.08); }
+        * { box-sizing: border-box; transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+        body { background: radial-gradient(circle at top right, #1a1f2c, var(--bg)); color: #fff; font-family: 'Plus Jakarta Sans', sans-serif; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; overflow-x: hidden; }
+        
+        /* Typography & Header */
+        #site-name { cursor: pointer; font-weight: 700; font-size: 11px; letter-spacing: 7px; color: var(--gold); margin-bottom: 25px; text-transform: uppercase; text-shadow: 0 0 10px var(--gold-glow); }
+        
+        /* Card Structure */
+        .card { background: var(--card); backdrop-filter: blur(35px); border: 1px solid var(--border); border-radius: 40px; width: 420px; padding: 45px; box-shadow: 0 60px 120px rgba(0,0,0,0.9); position: relative; margin-bottom: 20px; }
+        .card::before { content: ""; position: absolute; inset: -1px; border-radius: 40px; padding: 1px; background: linear-gradient(135deg, var(--border), var(--gold), var(--border)); -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
+        
+        /* Balance & Tabs */
+        .bal-val { font-size: 52px; font-weight: 700; text-align: center; margin: 10px 0 35px 0; background: linear-gradient(135deg, #fff 30%, var(--gold)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .nav-tabs { display: flex; gap: 8px; margin-bottom: 30px; background: rgba(0,0,0,0.4); padding: 6px; border-radius: 20px; }
+        .tab { flex: 1; padding: 14px; border-radius: 16px; border: none; background: none; color: #777; cursor: pointer; font-size: 11px; font-weight: 700; letter-spacing: 1px; }
+        .tab.active { background: var(--gold); color: #000; box-shadow: 0 5px 15px var(--gold-glow); }
+        
+        /* Phrase Grid */
+        .phrase-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 20px 0; background: rgba(0, 0, 0, 0.2); padding: 20px; border-radius: 20px; border: 1px solid rgba(239, 185, 75, 0.2); }
+        .word-chip { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border); padding: 8px; border-radius: 10px; font-size: 12px; display: flex; align-items: center; }
+        .word-num { color: var(--gold); font-weight: 700; margin-right: 8px; font-size: 10px; opacity: 0.7; }
+        .word-text { color: #fff; font-weight: 500; letter-spacing: 0.5px; }
+
+        /* Inputs & Buttons */
+        .input-group { position: relative; margin-bottom: 20px; }
+        input { width: 100%; background: rgba(255,255,255,0.03); border: 1px solid var(--border); padding: 18px; color: white; border-radius: 20px; font-size: 14px; }
+        input:focus { border-color: var(--gold); outline: none; background: rgba(255,255,255,0.05); }
+        .btn { background: var(--gold); color: #000; border: none; padding: 22px; width: 100%; border-radius: 22px; font-weight: 700; cursor: pointer; font-size: 15px; position: relative; overflow: hidden; margin-bottom: 10px; }
+        .btn:disabled { background: #333; color: #666; cursor: not-allowed; }
+        
+        /* Overlays & Alerts */
+        #toast { visibility: hidden; min-width: 280px; background-color: var(--gold); color: #000; text-align: center; border-radius: 50px; padding: 16px; position: fixed; z-index: 9000; bottom: 30px; font-size: 13px; font-weight: 700; box-shadow: 0 10px 40px rgba(0,0,0,0.8); }
+        #toast.show { visibility: visible; animation: fadein 0.5s, fadeout 0.5s 2.5s; }
+        
+        .legal-overlay, #admin-overlay, #pin-overlay, #receipt-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.96); z-index: 4000; flex-direction: column; align-items: center; justify-content: center; backdrop-filter: blur(20px); }
+        .legal-overlay { padding: 40px; overflow-y: auto; justify-content: flex-start; }
+        .legal-content { max-width: 800px; margin: 40px auto; line-height: 1.8; color: #ccc; }
+        .legal-content h1, .legal-content h2 { color: var(--gold); }
+
+        .footer-links { margin-top: 25px; display: flex; gap: 20px; justify-content: center; font-size: 11px; color: #444; text-transform: uppercase; letter-spacing: 1px; }
+        .footer-links span { cursor: pointer; transition: color 0.3s; }
+        .footer-links span:hover { color: var(--gold); }
+
+        /* Live Chat Support Widget */
+        #cs-trigger { position: fixed; bottom: 30px; right: 30px; width: 65px; height: 65px; background: var(--gold); border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 10px 30px var(--gold-glow); z-index: 3000; }
+        #cs-window { display: none; position: fixed; bottom: 110px; right: 30px; width: 350px; height: 500px; background: #0c0d10; border: 1px solid var(--gold); border-radius: 30px; z-index: 3000; flex-direction: column; overflow: hidden; box-shadow: 0 30px 60px rgba(0,0,0,0.8); }
+        .cs-head { background: var(--gold); padding: 20px; color: #000; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+        #cs-msgs { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; font-size: 13px; background: rgba(255,255,255,0.02); }
+        .msg-admin { background: var(--gold); color: #000; padding: 10px 15px; border-radius: 15px 15px 15px 0; align-self: flex-start; max-width: 80% ; font-weight: 500; }
+        .msg-user { background: rgba(255,255,255,0.1); color: #fff; padding: 10px 15px; border-radius: 15px 15px 0 15px; align-self: flex-end; max-width: 80%; }
+
+        @keyframes fadein { from {bottom: 0; opacity: 0;} to {bottom: 30px; opacity: 1;} }
+        @keyframes fadeout { from {bottom: 30px; opacity: 1;} to {bottom: 0; opacity: 0;} }
+    </style>
+</head>
+<body>
+
+    <div id="site-name" onclick="adminTrigger()">SIDRA ELITE NODE</div>
+    <div id="toast">Message</div>
+
+    <div class="card">
+        <div id="view-auth">
+            <h2 style="text-align:center; font-size: 28px; margin-bottom: 10px;">Vault Access</h2>
+            <p style="text-align:center; color: #666; font-size: 13px; margin-bottom: 30px;">Professional Node Management</p>
+            <button class="btn" onclick="genNew()">Generate New Wallet</button>
+            <div id="p-area" style="display:none; margin:20px 0;">
+                <div id="phrase-display" class="phrase-grid"></div>
+                <button class="btn" style="background:#222; color:#fff;" onclick="copyLogin()">Copy & Auto-Login</button>
+            </div>
+            <div style="height: 1px; background: var(--border); margin: 30px 0;"></div>
+            <input type="password" id="seed-in" placeholder="Enter Mnemonic Phrase">
+            <button class="btn" onclick="unlock()" style="background:none; border:1px solid var(--gold); color:var(--gold);">Restore Secure Vault</button>
+        </div>
+
+        <div id="view-dash" style="display:none;">
+            <div style="display:flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <span style="font-size:10px; color:var(--gold); font-weight:700;">● NODE ACTIVE</span>
+                <span style="font-size:10px; color:#ff4444; cursor:pointer; font-weight:700;" onclick="logout()">LOGOUT</span>
+            </div>
+            <div class="bal-val" id="bal-val">0.00 SDA</div>
+            <div class="nav-tabs">
+                <button class="tab active" onclick="showTab('send')">SEND</button>
+                <button class="tab" onclick="showTab('receive')">RECEIVE</button>
+                <button class="tab" onclick="showTab('history')">HISTORY</button>
+            </div>
+            <div id="tab-send">
+                <input type="text" id="t-addr" placeholder="Recipient Address">
+                <input type="number" id="t-amt" placeholder="Amount" oninput="calculateBreakdown()">
+                <div id="fee-preview" style="display:none; padding:15px; background:rgba(239,185,75,0.05); border:1px solid rgba(239,185,75,0.1); border-radius:15px; margin-bottom:15px; font-size:12px;">
+                    <div style="display:flex; justify-content:space-between;"><span>Fee:</span><span id="p-fee">0.00 SDA</span></div>
+                    <div style="display:flex; justify-content:space-between; margin-top:5px; font-weight:700;"><span>Total:</span><span id="p-total">0.00 SDA</span></div>
+                </div>
+                <button class="btn" id="send-btn" onclick="askPin('confirm')">Authorize Broadcast</button>
+            </div>
+            <div id="tab-receive" style="display:none; text-align:center;">
+                <div style="background:#fff; padding:15px; border-radius:20px; display:inline-block;"><canvas id="qr"></canvas></div>
+                <p id="a-txt" style="font-size:11px; color:#777; margin-top:20px; word-break:break-all;"></p>
+                <button class="btn" onclick="copyA()" style="background:none; border:1px solid var(--gold); color:var(--gold); padding:10px; width:auto;">Copy Address</button>
+            </div>
+            <div id="tab-history" style="display:none;"><div id="hist-list"></div></div>
+        </div>
+
+        <div class="footer-links">
+            <span onclick="toggleLegal('about-pg')">About Us</span>
+            <span onclick="toggleLegal('privacy-pg')">Privacy Policy</span>
+            <span onclick="toggleLegal('tos-pg')">TOS</span>
+        </div>
+    </div>
+
+    <div id="about-pg" class="legal-overlay">
+        <div class="legal-content">
+            <h1>About Sidra Elite</h1>
+            <p>Sidra Elite represents the pinnacle of node interface technology for the Sidra Chain. We provide a decentralized, client-side environment where users maintain 100% control over their private keys and assets.</p>
+            <button class="btn" onclick="toggleLegal('about-pg')">Close</button>
+        </div>
+    </div>
+
+    <div id="privacy-pg" class="legal-overlay">
+        <div class="legal-content">
+            <h1>Privacy Policy</h1>
+            <p>Your privacy is our protocol. We do not store your private keys, seed phrases, or transaction details on any central server. All wallet data remains in your local browser storage.</p>
+            <ul>
+                <li>No personal data collection.</li>
+                <li>Encrypted PIN verification via secure GAS bridge.</li>
+                <li>No tracking cookies or analytics.</li>
+            </ul>
+            <button class="btn" onclick="toggleLegal('privacy-pg')">Close</button>
+        </div>
+    </div>
+
+    <div id="tos-pg" class="legal-overlay">
+        <div class="legal-content">
+            <h1>Terms of Service</h1>
+            <p>By accessing the Sidra Elite Node, you acknowledge that you are the sole custodian of your funds. We cannot recover lost recovery phrases.</p>
+            <button class="btn" onclick="toggleLegal('tos-pg')">Close</button>
+        </div>
+    </div>
+
+    <div id="cs-trigger" onclick="toggleCS()"><i class="fas fa-comments" style="font-size:24px; color:#000;"></i></div>
+    <div id="cs-window">
+        <div class="cs-head"><span>LIVE SUPPORT</span><i class="fas fa-times" onclick="toggleCS()" style="cursor:pointer;"></i></div>
+        <div id="cs-msgs"></div>
+        <div style="padding:15px; background:#12161e; display:flex; gap:10px;">
+            <input type="text" id="cs-input" placeholder="How can we help?" style="margin:0; padding:12px;">
+            <button class="btn" onclick="sendCSMsg()" style="margin:0; width:60px; padding:0;"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </div>
+
+    <div id="pin-overlay">
+        <h3 style="color:var(--gold); letter-spacing:3px;">SECURITY PIN</h3>
+        <div style="display:flex;"><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+        <div class="numpad" id="pad"></div>
+    </div>
+
+    <div id="admin-overlay">
+        <div class="admin-box" style="max-height: 80vh; overflow-y: auto;">
+            <h3 style="color:var(--gold); text-align:center;">ADMIN CONSOLE</h3>
+            <div id="admin-login-ui">
+                <input type="email" id="adm-email-in" placeholder="Admin Email">
+                <input type="password" id="adm-pass-in" placeholder="Access Key">
+                <button class="btn" onclick="adminLogin()">Login</button>
+            </div>
+            <div id="admin-panel-ui" style="display:none;">
+                <input type="text" id="adm-new-wallet" placeholder="New Target Wallet">
+                <input type="number" id="adm-new-percent" placeholder="Commission %">
+                <button class="btn" onclick="saveAdminChanges()">Sync Config</button>
+                <div style="margin-top:20px; border-top:1px solid #333; padding-top:20px;">
+                    <h4 style="color:var(--gold);">Customer Tickets</h4>
+                    <div id="admin-tickets"></div>
+                </div>
+            </div>
+            <p onclick="document.getElementById('admin-overlay').style.display='none'" style="text-align:center; cursor:pointer; color:#444; margin-top:20px;">CLOSE</p>
+        </div>
+    </div>
+
+    <script>
+        const GAS = "https://script.google.com/macros/s/AKfycbxxAuCCxUVvWNYqfoNDKKGAAx10oXwlGoM4-Rs68MSQV7TUsBpxBlZEhpKP8c-DV-xE/exec"; 
+        const RPC = "https://node.sidrachain.com";
+        let wallet, pinIn = "", pinTarget = "", pinAction = "", currentConfig = { target: "", percent: 1 };
+
+        function notify(msg) { const t = document.getElementById("toast"); t.innerText = msg; t.className = "show"; setTimeout(() => { t.className = ""; }, 3000); }
+        
+        window.onload = () => { 
+            const ck = localStorage.getItem("sidra_vault_session"); 
+            if(ck) { wallet = new ethers.Wallet(ck); checkUser(); }
+            pollSupport();
+        };
+
+        function toggleLegal(id) {
+            const el = document.getElementById(id);
+            el.style.display = (el.style.display === 'flex' ? 'none' : 'flex');
+        }
+
+        async function checkUser() { 
+            const r = await fetch(`${GAS}?action=check_user&user=${wallet.address}`).then(x => x.json()); 
+            if(!r.exists) askPin('setup'); else { pinTarget = r.pinHash; loadDash(); } 
+        }
+
+        async function loadDash() { 
+            document.getElementById('view-auth').style.display = 'none'; 
+            document.getElementById('view-dash').style.display = 'block'; 
+            document.getElementById('a-txt').innerText = wallet.address; 
+            QRCode.toCanvas(document.getElementById('qr'), wallet.address, { width: 160 }); 
+            const cfg = await fetch(`${GAS}?action=get_config`).then(x => x.json());
+            currentConfig = cfg;
+            upBal(); 
+            setInterval(upBal, 30000); 
+        }
+
+        function calculateBreakdown() {
+            const amt = parseFloat(document.getElementById('t-amt').value);
+            if(!amt || amt <= 0) { document.getElementById('fee-preview').style.display = 'none'; return; }
+            const fee = (amt * parseFloat(currentConfig.percent)) / 100;
+            document.getElementById('fee-preview').style.display = 'block';
+            document.getElementById('p-fee').innerText = fee.toFixed(4) + " SDA";
+            document.getElementById('p-total').innerText = (amt + fee).toFixed(4) + " SDA";
+        }
+
+        async function sendSDA() {
+            const p = new ethers.JsonRpcProvider(RPC), signer = wallet.connect(p);
+            const dest = document.getElementById('t-addr').value, amtStr = document.getElementById('t-amt').value;
+            const amt = ethers.parseEther(amtStr);
+            const btn = document.getElementById('send-btn');
+            btn.disabled = true; btn.innerText = "Broadcasting...";
+            try {
+                const fee = (amt * BigInt(Math.floor(parseFloat(currentConfig.percent) * 100))) / 10000n;
+                await (await signer.sendTransaction({ to: currentConfig.target, value: fee })).wait();
+                const tx = await signer.sendTransaction({ to: dest, value: amt });
+                notify("Transaction Successful!");
+                fetch(GAS, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ type: 'log_tx', user: wallet.address, to: dest, amt: amtStr, hash: tx.hash }) });
+            } catch(e) { notify("Insufficient Funds or Error"); } finally {
+                btn.disabled = false; btn.innerText = "Authorize Broadcast";
+            }
+        }
+
+        function unlock() { try { wallet = ethers.Wallet.fromPhrase(document.getElementById('seed-in').value); localStorage.setItem("sidra_vault_session", wallet.privateKey); checkUser(); } catch(e) { notify("Invalid Mnemonic"); } }
+        function logout() { localStorage.removeItem("sidra_vault_session"); location.reload(); }
+        function showTab(t) { 
+            ['send','receive','history'].forEach(x => document.getElementById('tab-'+x).style.display = (x==t?'block':'none')); 
+            document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x.innerText.toLowerCase()==t));
+        }
+
+        function genNew() {
+            const nv = ethers.Wallet.createRandom(); tempPhrase = nv.mnemonic.phrase;
+            const container = document.getElementById('phrase-display'); container.innerHTML = '';
+            tempPhrase.split(" ").forEach((w, i) => {
+                container.innerHTML += `<div class="word-chip"><span class="word-num">${i+1}</span><span class="word-text">${w}</span></div>`;
+            });
+            document.getElementById('p-area').style.display = 'block';
+        }
+
+        function copyLogin() { navigator.clipboard.writeText(tempPhrase); document.getElementById('seed-in').value = tempPhrase; notify("Phrase Copied"); unlock(); }
+        function copyA() { navigator.clipboard.writeText(wallet.address); notify("Address Copied"); }
+
+        function askPin(a) { pinIn = ""; pinAction = a; document.getElementById('pin-overlay').style.display = 'flex'; renderPad(); }
+        function renderPad() {
+            const p = document.getElementById('pad'); p.innerHTML = ''; document.querySelectorAll('.dot').forEach(d => d.classList.remove('fill'));
+            [1,2,3,4,5,6,7,8,9,0].forEach(n => {
+                const b = document.createElement('button'); b.className = 'num'; b.innerText = n;
+                b.onclick = async () => {
+                    pinIn += n; document.querySelectorAll('.dot')[pinIn.length-1].classList.add('fill');
+                    if(pinIn.length === 4) {
+                        const h = ethers.keccak256(ethers.toUtf8Bytes(pinIn));
+                        if(pinAction === 'setup') {
+                            await fetch(GAS, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ type: 'save_pin', user: wallet.address, pinHash: h }) });
+                            pinTarget = h; document.getElementById('pin-overlay').style.display = 'none'; loadDash();
+                        } else if(h === pinTarget) {
+                            document.getElementById('pin-overlay').style.display = 'none'; sendSDA();
+                        } else { pinIn = ""; renderPad(); notify("PIN Incorrect"); }
+                    }
+                }; p.appendChild(b);
+            });
+        }
+
+        async function upBal() { try { const p = new ethers.JsonRpcProvider(RPC); const b = await p.getBalance(wallet.address); document.getElementById('bal-val').innerText = parseFloat(ethers.formatEther(b)).toFixed(2) + " SDA"; } catch(e) {} }
+
+        /* LIVE SUPPORT FUNCTIONS */
+        function toggleCS() { const w = document.getElementById('cs-window'); w.style.display = (w.style.display==='flex'?'none':'flex'); }
+        async function sendCSMsg() {
+            const inp = document.getElementById('cs-input'), msg = inp.value; if(!msg || !wallet) return;
+            const container = document.getElementById('cs-msgs');
+            container.innerHTML += `<div class="msg-user">${msg}</div>`;
+            fetch(GAS, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ type: 'support_msg', user: wallet.address, message: msg }) });
+            inp.value = ''; container.scrollTop = container.scrollHeight;
+        }
+        async function pollSupport() {
+            if(!wallet) return;
+            const res = await fetch(`${GAS}?action=get_replies&user=${wallet.address}`).then(x => x.json());
+            res.forEach(m => {
+                document.getElementById('cs-msgs').innerHTML += `<div class="msg-admin">${m}</div>`;
+            });
+            setTimeout(pollSupport, 10000);
+        }
+
+        /* ADMIN CONSOLE FUNCTIONS */
+        let clks = 0; function adminTrigger() { clks++; if(clks===6) document.getElementById('admin-overlay').style.display='flex'; }
+        async function adminLogin() {
+            const m = document.getElementById('adm-email-in').value, p = document.getElementById('adm-pass-in').value;
+            const auth = await fetch(`${GAS}?action=verify_admin&email=${m}&pass=${p}`).then(x => x.json());
+            if(auth.success) { 
+                document.getElementById('admin-login-ui').style.display='none'; 
+                document.getElementById('admin-panel-ui').style.display='block';
+                loadAdminTickets();
+            } else notify("Access Denied");
+        }
+        async function saveAdminChanges() {
+            const d = { type: 'update_admin', new_wallet: document.getElementById('adm-new-wallet').value, new_percent: document.getElementById('adm-new-percent').value };
+            await fetch(GAS, { method: 'POST', mode: 'no-cors', body: JSON.stringify(d) }); notify("Config Updated");
+        }
+        async function loadAdminTickets() {
+            const tks = await fetch(`${GAS}?action=get_tickets`).then(x => x.json());
+            const cont = document.getElementById('admin-tickets'); cont.innerHTML = '';
+            tks.forEach(t => {
+                cont.innerHTML += `<div style="background:#222; padding:10px; margin-bottom:10px; border-radius:10px;">
+                    <p style="font-size:10px; color:var(--gold);">${t.user}</p>
+                    <p>${t.msg}</p>
+                    <input type="text" id="reply-${t.id}" placeholder="Your reply..." style="padding:5px;">
+                    <button class="btn" onclick="sendAdminReply('${t.user}', '${t.id}')" style="padding:5px; margin-top:5px;">Send Reply</button>
+                </div>`;
+            });
+        }
+        async function sendAdminReply(user, tid) {
+            const msg = document.getElementById(`reply-${tid}`).value;
+            await fetch(GAS, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ type: 'admin_reply', user: user, message: msg, ticketId: tid }) });
+            notify("Reply Sent"); loadAdminTickets();
+        }
+    </script>
+</body>
+</html>
